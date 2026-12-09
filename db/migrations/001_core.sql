@@ -75,6 +75,15 @@ CREATE TABLE employees (
   phone           TEXT,
   national_id     TEXT CHECK (national_id IS NULL OR national_id ~ '^[0-9]{14}$' OR national_id ~ '^[A-Z0-9]{5,20}$'),
   birth_date      DATE,
+  gender          TEXT CHECK (gender IS NULL OR gender IN ('male', 'female')),
+  marital_status  TEXT CHECK (marital_status IS NULL OR marital_status IN ('single', 'married', 'divorced', 'widowed')),
+  nationality     TEXT NOT NULL DEFAULT 'EG',
+  address         TEXT NOT NULL DEFAULT '',
+  emergency_contact_name  TEXT NOT NULL DEFAULT '',
+  emergency_contact_phone TEXT NOT NULL DEFAULT '',
+  military_status TEXT NOT NULL DEFAULT '',
+  education       TEXT NOT NULL DEFAULT '',
+  photo_file_id   BIGINT,
   hire_date       DATE NOT NULL,
   termination_date DATE CHECK (termination_date IS NULL OR termination_date >= hire_date),
   site_id         BIGINT NOT NULL REFERENCES sites(id) ON DELETE RESTRICT,
@@ -186,7 +195,7 @@ CREATE TABLE leave_types (
 );
 INSERT INTO leave_types (code, name, name_ar, paid, uses_annual, max_days_year) VALUES
   ('annual',   'Annual leave',       'إجازة سنوية',        TRUE,  TRUE,  NULL),
-  ('casual',   'Casual leave',       'إجازة عارضة',        TRUE,  TRUE,  7),
+  ('emergency','Emergency (casual) leave','إجازة عارضة',   TRUE,  TRUE,  7),
   ('sick',     'Sick leave',         'إجازة مرضية',        TRUE,  FALSE, NULL),
   ('unpaid',   'Unpaid leave',       'إجازة بدون أجر',     FALSE, FALSE, NULL),
   ('maternity','Maternity leave',    'إجازة وضع',          TRUE,  FALSE, NULL),
@@ -302,7 +311,7 @@ CREATE TABLE punches (
   longitude     DOUBLE PRECISION,
   accuracy_m    REAL,
   distance_m    REAL,
-  selfie_path   TEXT,
+  selfie_file_id BIGINT,
   face_distance REAL,
   verdict       TEXT NOT NULL DEFAULT 'accepted' CHECK (verdict IN ('accepted', 'flagged', 'rejected')),
   flags         TEXT[] NOT NULL DEFAULT '{}',
@@ -379,7 +388,9 @@ CREATE TABLE users (
   email           TEXT NOT NULL UNIQUE CHECK (email = lower(email) AND email ~ '^[^@\s]+@[^@\s]+$'),
   name            TEXT NOT NULL,
   password_hash   TEXT NOT NULL,
-  role            TEXT NOT NULL CHECK (role IN ('owner', 'hr_admin', 'site_manager', 'payroll', 'employee')),
+  -- admin: everything. executive: every dashboard, read-only on people. hr: all HR work.
+  -- manager: their own team (everyone under them). finance: payroll. employee: self-service.
+  role            TEXT NOT NULL CHECK (role IN ('admin', 'executive', 'hr', 'manager', 'finance', 'employee')),
   employee_id     BIGINT UNIQUE REFERENCES employees(id) ON DELETE SET NULL,
   active          BOOLEAN NOT NULL DEFAULT TRUE,
   session_version INTEGER NOT NULL DEFAULT 1,
@@ -388,13 +399,6 @@ CREATE TABLE users (
   last_login_at   TIMESTAMPTZ,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (role <> 'employee' OR employee_id IS NOT NULL)
-);
-
--- A site manager sees only the sites listed here.
-CREATE TABLE user_sites (
-  user_id  BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  site_id  BIGINT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
-  PRIMARY KEY (user_id, site_id)
 );
 
 CREATE TABLE audit_log (
