@@ -1,0 +1,42 @@
+{
+  "name": "hr-module",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Standalone HR, attendance and payroll-input module for multi-site operators. Built to fold into HMC-OS; feeds salaries to USALI-12.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "predev": "node scripts/copy-face-models.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/copy-face-models.mjs",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:seed": "node scripts/seed-owner.mjs",
+    "test": "vitest run --project unit",
+    "test:db": "vitest run --project db",
+    "test:all": "vitest run"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.4.0",
+    "@vladmandic/face-api": "^1.7.15",
+    "jose": "^6.2.3",
+    "next": "16.4.6",
+    "pg": "^8.16.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^22",
+    "@types/pg": "^8.15.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^4.1.11"
+  }
+}
