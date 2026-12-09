@@ -17,11 +17,11 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 );
 
 /** Everyone with an employee record: their own day. */
-async function MyDay({ u, t, day }: Ctx) {
+async function MyDay({ u, t, locale, day }: Ctx) {
   const id = u.employeeId!;
   const [shift, punches, balance, slip, pol, surveys, courses, reqs] = await Promise.all([
     one<{ starts_at: Date; ends_at: Date; site: string }>("SELECT s.starts_at, s.ends_at, x.code AS site FROM shifts s JOIN sites x ON x.id = s.site_id WHERE s.employee_id = $1 AND s.day = $2 AND s.published", [id, day]),
-    q<{ at: Date; verdict: string }>("SELECT at, verdict FROM punches WHERE employee_id = $1 AND at >= now() - interval '18 hours' AND verdict <> 'rejected' ORDER BY at", [id]),
+    q<{ at: Date; direction: string }>("SELECT at, direction FROM punches WHERE employee_id = $1 AND at >= now() - interval '16 hours' AND verdict <> 'rejected' ORDER BY at", [id]),
     annualBalance(id, Number(day.slice(0, 4))),
     one<{ id: string; period: string; net_minor: string }>("SELECT id, period, net_minor FROM payslips WHERE employee_id = $1 AND published ORDER BY period DESC LIMIT 1", [id]),
     one<{ n: string }>(`SELECT count(*)::text AS n FROM policies p WHERE p.published AND p.requires_ack
@@ -35,7 +35,9 @@ async function MyDay({ u, t, day }: Ctx) {
   ]);
   const appraisal = await one<{ id: string }>(
     "SELECT a.id FROM appraisals a JOIN appraisal_cycles c ON c.id = a.cycle_id WHERE a.employee_id = $1 AND a.status = 'self_review' AND c.status = 'open' LIMIT 1", [id]);
-  const clockedIn = punches.length % 2 === 1;
+  // In when the last check-in of the past 16 hours was an "in" (devices that only say "auto": an odd count).
+  const lastPunch = punches[punches.length - 1];
+  const clockedIn = !!lastPunch && (lastPunch.direction === "in" || (lastPunch.direction === "auto" && punches.length % 2 === 1));
   const todo: { href: string; text: string }[] = [];
   if (Number(pol?.n)) todo.push({ href: "/policies", text: t("dash.todo_policies", { n: pol!.n }) });
   if (Number(surveys?.n)) todo.push({ href: "/surveys", text: t("dash.todo_surveys", { n: surveys!.n }) });
@@ -52,7 +54,7 @@ async function MyDay({ u, t, day }: Ctx) {
         <Stat label={t("dash.last_payslip")} value={slip ? <Link className="text-accent" href={`/payslips/${slip.id}`}>{money(slip.net_minor)}</Link> : "–"} hint={slip?.period} />
         <Stat label={t("dash.open_requests")} value={reqs?.n ?? 0} />
       </Stats>
-      {todo.length > 0 && <Card title={t("dash.todo")}><ul className="space-y-1 text-sm">{todo.map((x) => <li key={x.href}><Link className="text-accent" href={x.href}>→ {x.text}</Link></li>)}</ul></Card>}
+      {todo.length > 0 && <Card title={t("dash.todo")}><ul className="space-y-1 text-sm">{todo.map((x) => <li key={x.href}><Link className="text-accent" href={x.href}>{locale === "ar" ? "←" : "→"} {x.text}</Link></li>)}</ul></Card>}
       {todo.length === 0 && <p className="text-sm text-ink-2">✓ {t("dash.all_done")}</p>}
     </Section>
   );
@@ -130,7 +132,7 @@ async function CompanyView({ u, t, locale, day }: Ctx) {
          CROSS JOIN LATERAL (VALUES ('probation_ending', c.probation_ends_on, $2::date), ('contract_ending', c.ends_on, $3::date)) AS x(kind, due, until)
         WHERE e.status = 'active' AND x.due BETWEEN $1 AND x.until ORDER BY x.due LIMIT 10`, [day, addDays(day, 14), addDays(day, 30)]),
     one<{ n: string }>(`SELECT count(DISTINCT e.id)::text AS n FROM employees e CROSS JOIN document_types t
-                         WHERE e.status = 'active' AND t.required AND NOT EXISTS (SELECT 1 FROM employee_documents d WHERE d.employee_id = e.id AND d.doc_type = t.code)`),
+                         WHERE e.status = 'active' AND t.required AND (t.code <> 'military_status' OR e.gender IS DISTINCT FROM 'female') AND NOT EXISTS (SELECT 1 FROM employee_documents d WHERE d.employee_id = e.id AND d.doc_type = t.code)`),
     one<{ n: string; old: string }>("SELECT count(*)::text AS n, count(*) FILTER (WHERE created_at < now() - interval '3 days')::text AS old FROM hr_requests WHERE status IN ('open','in_progress')"),
   ]);
   let enps: number | undefined;
@@ -223,7 +225,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const greet = hour < 12 ? t("dash.morning") : hour < 18 ? t("dash.afternoon") : t("dash.evening");
   return (
     <div>
-      <PageHead title={`${greet}, ${u.name.split(" ")[0]}`} sub={`${t(`role.${u.role}` as Key)} · ${ctx.day}`} />
+      <PageHead title={`${greet}، ${pick(locale, u.name, u.nameAr).split(" ")[0]}`.replace("، ", locale === "ar" ? "، " : ", ")} sub={`${t(`role.${u.role}` as Key)} · ${ctx.day}`} />
       <Flash err={sp.denied ? t("common.denied") : undefined} />
       {u.employeeId && <MyDay {...ctx} />}
       {exec && <CompanyView {...ctx} />}

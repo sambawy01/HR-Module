@@ -65,7 +65,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const rows = await q<{ id: string; code: string; name: string; name_ar: string; email: string | null; phone: string | null; status: string; hire_date: Date; dept: string | null; dept_ar: string | null; job: string | null; job_ar: string | null; site: string; face: boolean; docs_missing: string }>(
     `SELECT e.id, e.code, e.name, e.name_ar, e.email, e.phone, e.status, e.hire_date, d.name AS dept, d.name_ar AS dept_ar, j.title AS job, j.title_ar AS job_ar, s.code AS site,
             EXISTS (SELECT 1 FROM face_profiles f WHERE f.employee_id = e.id) AS face,
-            (SELECT count(*) FROM document_types t WHERE t.required AND NOT EXISTS (SELECT 1 FROM employee_documents x WHERE x.employee_id = e.id AND x.doc_type = t.code))::text AS docs_missing
+            (SELECT count(*) FROM document_types t WHERE t.required AND (t.code <> 'military_status' OR e.gender IS DISTINCT FROM 'female') AND NOT EXISTS (SELECT 1 FROM employee_documents x WHERE x.employee_id = e.id AND x.doc_type = t.code))::text AS docs_missing
        FROM employees e JOIN sites s ON s.id = e.site_id LEFT JOIN departments d ON d.id = e.department_id LEFT JOIN jobs j ON j.id = e.job_id
       WHERE ($1::bigint[] IS NULL OR e.id = ANY($1)) AND ($2 = 'all' OR e.status = $2)
         AND ($3 = '' OR e.name ILIKE '%' || $3 || '%' OR e.name_ar ILIKE '%' || $3 || '%' OR e.code ILIKE '%' || $3 || '%')

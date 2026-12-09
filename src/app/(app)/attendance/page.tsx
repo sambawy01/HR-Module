@@ -119,7 +119,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                   <div className="font-medium">{pick(locale, r.name, r.name_ar)}</div>
                   <div className="num text-sm text-ink-2">{ymd(r.at)} {localTime(r.at, r.tz)} · {t(`dir.${r.direction}` as Key)}</div>
                   <div className="my-1 flex flex-wrap gap-1">{r.flags.map((f) => <Badge key={f} tone="warn">{t(`flag.${f}` as Key)}</Badge>)}</div>
-                  <div className="num text-xs text-ink-2">{r.distance_m !== null && `${t("att.distance")}: ${Math.round(r.distance_m)} m`} {r.face_distance !== null && `· ${t("att.face_distance")}: ${r.face_distance}`}</div>
+                  <div className="num text-xs text-ink-2">{r.distance_m !== null && `${t("att.distance")}: ${Math.round(r.distance_m)} m`} {r.face_distance !== null && `· ${t("att.face_distance")}: ${Number(r.face_distance).toFixed(2)}`}</div>
                   <form action={review} className="mt-2 flex gap-2">
                     <input type="hidden" name="punch" value={r.id} /><input type="hidden" name="back" value="/attendance?view=flagged" />
                     <Button name="decision" value="accept">{t("common.approve")}</Button>

@@ -55,7 +55,7 @@ export default async function SurveyPage({ params, searchParams }: { params: Pro
     const avg = scales.length ? Math.round((scales.reduce((a, r) => a + r.average!, 0) / scales.length) * 100) / 100 : null;
     return (
       <div>
-        <PageHead title={pick(locale, s.title, s.title_ar)} sub={t("survey.results")} actions={<Link href="/surveys?view=manage" className="text-accent text-sm">← {t("nav.surveys")}</Link>} />
+        <PageHead title={pick(locale, s.title, s.title_ar)} sub={t("survey.results")} actions={<Link href="/surveys?view=manage" className="text-accent text-sm"><span className="inline-block rtl:rotate-180">←</span> {t("nav.surveys")}</Link>} />
         <form className="mb-4 flex items-end gap-2">
           <input type="hidden" name="view" value="results" />
           <Field label={t("common.department")}><select name="dept" defaultValue={sp.dept ?? ""}><option value="">{t("common.all")}</option>{depts.map((d) => <option key={d.id} value={d.id}>{pick(locale, d.name, d.name_ar)}</option>)}</select></Field>

@@ -224,7 +224,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
         <div className="mt-1 flex gap-1">{e.status !== "active" && <Badge tone="bad">{t(`people.status.${e.status}` as Key)}</Badge>}
           {alerts.map((x) => <Badge key={x.kind} tone="warn">{t(`contract.alert.${x.kind}` as Key, { day: x.on })}</Badge>)}</div>
       </div>
-      {a !== "self" && <Link href="/people" className="ms-auto text-sm text-accent">← {t("nav.people")}</Link>}
+      {a !== "self" && <Link href="/people" className="ms-auto text-sm text-accent"><span className="inline-block rtl:rotate-180">←</span> {t("nav.people")}</Link>}
     </div>
   );
   const flash = <Flash msg={sp.msg ? t("common.saved") : undefined} err={errKey ? t(errKey as Key) : undefined} />;
@@ -292,7 +292,8 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   }
 
   if (tab === "documents" && (edit || a === "self")) {
-    const types = await q<{ code: string; name: string; name_ar: string; required: boolean; has_expiry: boolean }>("SELECT * FROM document_types ORDER BY sort, code");
+    const types = (await q<{ code: string; name: string; name_ar: string; required: boolean; has_expiry: boolean }>("SELECT * FROM document_types ORDER BY sort, code"))
+      .map((ty) => (ty.code === "military_status" && e.gender === "female" ? { ...ty, required: false } : ty));
     const docs = await q<{ id: string; doc_type: string; file_id: string; filename: string; size_bytes: number; expires_on: Date | null; note: string; verified_at: Date | null; created_at: Date }>(
       "SELECT d.*, f.filename, f.size_bytes FROM employee_documents d JOIN files f ON f.id = d.file_id WHERE d.employee_id = $1 ORDER BY d.created_at DESC", [id]);
     const soon = addDays(today(), 30);
@@ -434,7 +435,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
           {a === "self" && <>{row(t("people.payout"), t(`people.payout.${e.payout_method}` as Key))}{row(t("people.bank_account"), e.bank_account ? mask(e.bank_account) : "")}</>}
         </Card>
       </div>
-      {a === "self" && <p className="mt-2 text-sm text-ink-2">{t("people.self_change")} <Link className="text-accent" href="/requests">{t("nav.requests")} →</Link></p>}
+      {a === "self" && <p className="mt-2 text-sm text-ink-2">{t("people.self_change")} <Link className="text-accent" href="/requests">{t("nav.requests")} <span className="inline-block rtl:rotate-180">→</span></Link></p>}
     </div>
   );
 

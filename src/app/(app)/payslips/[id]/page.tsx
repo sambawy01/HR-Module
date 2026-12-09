@@ -12,6 +12,9 @@ interface Item { code: string; category: "earning" | "deduction" | "employer"; l
  * A bilingual payslip (English and Arabic side by side), laid out for A4. "Download"
  * is the browser's Save as PDF, which keeps Arabic shaping exactly as on screen.
  */
+/** The payslip is bilingual on one page, so both words appear together. */
+const PAYOUT: Record<string, string> = { bank: "Bank transfer / تحويل بنكي", wallet: "Mobile wallet / محفظة إلكترونية", cash: "Cash / نقداً" };
+
 export default async function Payslip({ params }: { params: Promise<{ id: string }> }) {
   const u = await requireUser();
   const { id } = await params;
@@ -53,7 +56,7 @@ export default async function Payslip({ params }: { params: Promise<{ id: string
           <div dir="rtl" className="text-end"><span className="text-ink-2">القسم / الوظيفة: </span>{s.dept_ar || s.dept || "–"} / {s.job_ar || s.job || "–"}</div>
           <div><span className="text-ink-2">Hire date: </span><span className="num">{s.hire_date.toISOString().slice(0, 10)}</span></div>
           <div className="text-end"><span className="text-ink-2">SI no. / رقم التأمين: </span><span className="num">{s.si_number || "–"}</span></div>
-          <div><span className="text-ink-2">Paid by: </span>{s.payout_method} {s.bank_name} <span className="num">{masked}</span></div>
+          <div><span className="text-ink-2">Paid by / طريقة الصرف: </span>{PAYOUT[s.payout_method] ?? s.payout_method}{s.payout_method === "bank" && <> · {s.bank_name} <span className="num">{masked}</span></>}</div>
         </section>
         <table className="mb-4 text-sm">
           <thead><tr><th>Earnings</th><th className="text-center">Qty</th><th className="text-end">EGP</th><th className="text-end" dir="rtl">الاستحقاقات</th></tr></thead>

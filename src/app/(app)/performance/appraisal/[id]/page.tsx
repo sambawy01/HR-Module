@@ -94,7 +94,7 @@ export default async function AppraisalPage({ params, searchParams }: { params: 
   return (
     <div>
       <PageHead title={`${pick(locale, a.name, a.name_ar)} · ${pick(locale, a.cname, a.cname_ar)}`} sub={t(`perf.kind.${a.kind}` as Key)}
-        actions={<Link href="/performance" className="text-accent text-sm">← {t("nav.performance")}</Link>} />
+        actions={<Link href="/performance" className="text-accent text-sm"><span className="inline-block rtl:rotate-180">←</span> {t("nav.performance")}</Link>} />
       <Flash msg={sp.msg ? t("common.saved") : undefined} err={sp.err ? t("perf.err_ratings") : undefined} />
       <Stats>
         <Stat label={t("common.status")} value={<Badge tone={a.status === "completed" ? "good" : "warn"}>{t(`perf.app.${a.status}` as Key)}</Badge>} />

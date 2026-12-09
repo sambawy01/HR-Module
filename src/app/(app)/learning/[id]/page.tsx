@@ -93,7 +93,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   return (
     <div>
       <PageHead title={pick(locale, c.title, c.title_ar)} sub={`${c.code}${c.provider ? ` · ${c.provider}` : ""} · ${c.duration_minutes} ${t("common.minutes")}`}
-        actions={<Link href="/learning" className="text-accent text-sm">← {t("nav.learning")}</Link>} />
+        actions={<Link href="/learning" className="text-accent text-sm"><span className="inline-block rtl:rotate-180">←</span> {t("nav.learning")}</Link>} />
       <Flash msg={sp.msg ? t("common.saved") : undefined} err={sp.err === "url" ? t("learn.err_url") : sp.err ? t("common.error") : undefined} />
       <Card>
         <p className="whitespace-pre-wrap text-sm">{c.description}</p>

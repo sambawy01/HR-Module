@@ -17,6 +17,8 @@ export interface User {
   id: number;
   email: string;
   name: string;
+  /** The employee's Arabic name, when there is one. */
+  nameAr: string;
   role: Role;
   employeeId: number | null;
 }
@@ -50,12 +52,12 @@ export async function currentUser(): Promise<User | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, key(), { algorithms: ["HS256"] });
-    const row = await one<{ id: string; email: string; name: string; role: string; employee_id: string | null; session_version: number; active: boolean }>(
-      "SELECT id, email, name, role, employee_id, session_version, active FROM users WHERE id = $1",
+    const row = await one<{ id: string; email: string; name: string; name_ar: string | null; role: string; employee_id: string | null; session_version: number; active: boolean }>(
+      "SELECT u.id, u.email, u.name, e.name_ar, u.role, u.employee_id, u.session_version, u.active FROM users u LEFT JOIN employees e ON e.id = u.employee_id WHERE u.id = $1",
       [Number(payload.sub)],
     );
     if (!row || !row.active || row.session_version !== payload.v || !isRole(row.role)) return null;
-    return { id: Number(row.id), email: row.email, name: row.name, role: row.role, employeeId: row.employee_id ? Number(row.employee_id) : null };
+    return { id: Number(row.id), email: row.email, name: row.name, nameAr: row.name_ar ?? "", role: row.role, employeeId: row.employee_id ? Number(row.employee_id) : null };
   } catch {
     return null;
   }

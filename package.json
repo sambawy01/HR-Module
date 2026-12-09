@@ -5,7 +5,9 @@
   "license": "UNLICENSED",
   "description": "Standalone HR, attendance and payroll-input module for multi-site operators. Built to fold into HMC-OS; feeds salaries to USALI-12.",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "predev": "node scripts/copy-face-models.mjs",
     "dev": "next dev",
@@ -17,7 +19,8 @@
     "db:seed": "node scripts/seed-owner.mjs",
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
-    "test:all": "vitest run"
+    "test:all": "vitest run",
+    "db:seed:demo": "tsx scripts/seed-demo.ts"
   },
   "dependencies": {
     "@vercel/blob": "^2.4.0",
@@ -36,6 +39,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^4.1.11"
   }

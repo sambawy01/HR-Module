@@ -111,7 +111,7 @@ export default async function LearningPage({ searchParams }: { searchParams: Pro
                   <p className="text-xs text-ink-2">{c.provider && `${c.provider} · `}{c.duration_minutes} {t("common.minutes")} · {c.lessons} {t("learn.lessons")}{c.capacity ? ` · ${c.taken}/${c.capacity}` : ""}</p>
                   {c.my && ["registered", "in_progress", "completed"].includes(c.my) && <div className="mt-2"><Bar value={pct} /></div>}
                   <div className="mt-3 flex gap-2">
-                    {c.my && ["registered", "in_progress", "completed"].includes(c.my) ? <Link href={`/learning/${c.id}`} className="text-accent text-sm">{c.my === "completed" ? t("common.view") : t("learn.continue")} →</Link>
+                    {c.my && ["registered", "in_progress", "completed"].includes(c.my) ? <Link href={`/learning/${c.id}`} className="text-accent text-sm">{c.my === "completed" ? t("common.view") : t("learn.continue")} <span className="inline-block rtl:rotate-180">→</span></Link>
                       : c.my === "requested" ? <span className="text-xs text-ink-2">{t("learn.waiting")}</span>
                         : u.employeeId && !full ? <form action={enrol}><input type="hidden" name="id" value={c.id} /><Button>{c.needs_approval ? t("learn.request") : t("learn.enrol")}</Button></form>
                           : full ? <span className="text-xs text-bad">{t("learn.full")}</span> : null}
