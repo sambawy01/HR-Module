@@ -121,7 +121,8 @@ export const ALLOWED_MIME = new Set([
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ]);
-export const MAX_FILE = 10 * 1024 * 1024;
+/** 10 MB on your own server; set MAX_UPLOAD_MB=4 on Vercel, whose requests stop at 4.5 MB. */
+export const MAX_FILE = Math.min(10, Number(process.env.MAX_UPLOAD_MB ?? 10)) * 1024 * 1024;
 
 /** Checks the first bytes so a renamed file cannot pass as a PDF or image. */
 export function sniffMime(buf: Buffer, declared: string): string | null {

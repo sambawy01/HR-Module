@@ -1,0 +1,59 @@
+# Runs the HR module on one server: database, app, daily job and (optionally) HTTPS.
+#   cp .env.example .env   # then fill in the values marked "change me"
+#   docker compose up -d                     # app on port 3000
+#   docker compose --profile https up -d     # adds Caddy with an automatic certificate for HR_DOMAIN
+#   docker compose exec app node scripts/seed-owner.mjs   # first admin (uses ADMIN_* from .env)
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hr
+      POSTGRES_USER: hr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hr -d hr"]
+      interval: 10s
+      retries: 10
+
+  app:
+    build: .
+    image: hr-module:latest
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://hr:${POSTGRES_PASSWORD}@db:5432/hr?sslmode=disable
+    ports:
+      - "${APP_PORT:-3000}:3000"
+
+  # Calls the daily job (attendance recompute, leave accrual, privacy clean-up) at 23:30 UTC,
+  # which is 01:30 Cairo time in winter and 02:30 in summer. Uses only busybox, so it needs no downloads.
+  cron:
+    image: alpine:3.20
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?set CRON_SECRET in .env}
+    command: >
+      sh -c 'echo "30 23 * * * wget -q -O- --header \"Authorization: Bearer $$CRON_SECRET\" http://app:3000/api/cron/daily" > /etc/crontabs/root &&
+             crond -f -l 8'
+
+  # Optional HTTPS in front of the app. Needs ports 80/443 open and HR_DOMAIN pointing at this server.
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${HR_DOMAIN:?set HR_DOMAIN in .env} --to app:3000
+    volumes:
+      - caddy:/data
+
+volumes:
+  pgdata:
+  caddy:
