@@ -15,7 +15,7 @@ const stored = `scrypt$16384$8$1$${salt.toString("base64")}$${hash.toString("bas
 const client = new pg.Client({ connectionString: DATABASE_URL, ssl: sslFor(DATABASE_URL) });
 await client.connect();
 const r = await client.query(
-  `INSERT INTO users (email, name, password_hash, role) VALUES (lower($1), $2, $3, 'owner')
+  `INSERT INTO users (email, name, password_hash, role) VALUES (lower($1), $2, $3, 'admin')
    ON CONFLICT (email) DO NOTHING RETURNING id`, [ADMIN_EMAIL, ADMIN_NAME, stored]);
 console.log(r.rowCount ? `owner ${ADMIN_EMAIL} created` : `${ADMIN_EMAIL} already exists; nothing changed`);
 await client.end();
